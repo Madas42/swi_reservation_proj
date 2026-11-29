@@ -10,7 +10,7 @@
 | Podporované rozhraní a běžná dokumentace | Webové rozhraní na `http://localhost:8080/` (resp. lokální rozhraní / API), dokumentace v `README.md` a `docs/` |
 | Prostředí, testovací data, přístupy a reset | Lokální prostředí s H2 databází (`./data/cinema-reservation`), výchozí seed data (1 sál se 40 sedadly, 3 filmy, nadcházející promítání); reset zastavením aplikace a obnovením/smazáním H2 dat před během |
 | Jak nezávisle ověříme stav produktu | Kontrola záznamů v H2 DB (`reservation`, `reserved_seat`, `screening`, `seat`) a integrační testy (např. `ReservationPersistenceTest`) |
-| Kdo může být proxy účastníkem, limity reprezentativnosti | Jiný student nebo člen týmu mimo přímé testování dané úlohy; neodpovídá plně běžným návštěvníkům kina, časovému tlaku ani reálnému souběžnému provozu více lidí |
+| Kdo může být proxy účastníkem, limity reprezentativnosti | Jiný člen týmu; neodpovídá plně běžným návštěvníkům kina, časovému tlaku ani reálnému souběžnému provozu více lidí |
 
 ## A - Pozorované uživatelské úlohy
 
