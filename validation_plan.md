@@ -5,7 +5,7 @@
 | Položka | Váš údaj |
 |---|---|
 | Tým / repozitář | Tým / `https://github.com/Madas42/swi_reservation_proj` (`main`) |
-| Verze / commit | `main` (doplnit aktuální SHA commitu před C12) |
+| Verze / commit | `main` (a437a5e80b2fa8e5222911f65ee779bdf6b2f7c2) |
 | Cílová role a skutečný účel produktu | Návštěvník kina / administrátor; rezervace sedadel na konkrétní promítání (bez VIP sedadel), schvalování rezervace administrátorem při více než 10 sedadlech |
 | Podporované rozhraní a běžná dokumentace | Webové rozhraní na `http://localhost:8080/` (resp. lokální rozhraní / API), dokumentace v `README.md` a `docs/` |
 | Prostředí, testovací data, přístupy a reset | Lokální prostředí s H2 databází (`./data/cinema-reservation`), výchozí seed data (1 sál se 40 sedadly, 3 filmy, nadcházející promítání); reset zastavením aplikace a obnovením/smazáním H2 dat před během |
