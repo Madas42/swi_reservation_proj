@@ -138,7 +138,7 @@ Alternativní / chybové výsledky:
 
 1. Rezervace neexistuje -> reject, nic se nemění
 2. Rezervace je v jiném stavu než DRAFT (např. již CONFIRMED nebo CANCELLED) -> reject, stav se nemění
-3. Vypršel časový limit rezervace (TTL timeout) -> reject (RESERVATION_EXPIRED), rezervace přechází do CANCELLED
+3. Vypršel časový limit rezervace (TTL timeout) -> reject (RESERVATION_EXPIRED), rezervace přechází do EXPIRED
 4. Promítání již začalo (currentTime >= Reservation.start) -> reject (BR-05), stav se nemění
 5. Souběh potvrzení s jinou rezervací na stejná sedadla (detekce kolize dle BR-02): i. První potvrzení proběhne -> druhá rezervace je odmítnuta (reject; CONFIRMED_SEAT_CONFLICT) ii. Souběh Cancel vs Confirm na téže rezervaci -> viz OP-04
 
