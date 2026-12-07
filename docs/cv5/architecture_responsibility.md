@@ -1,114 +1,114 @@
-# Detailed Design
-## Selected architecture unit / responsibility: Reservation lifecycle
+# Detailní návrh
+## Vybraná architektonická jednotka / odpovědnost: životní cyklus rezervace
 
-Related requirement(s): 
+Související požadavky:
 - REQ-01 system vytvori DRAFT normalni rezervace ro existujici sedadla, kdyz pozadovany interval sedadel je volny
 - REQ-03: Systém změní stav rezervace z DRAFT na CONFIRMED a trvale zapiše alokaci sedadel pro dané promítání.
-- REQ-05 — Approve / Reject Reservation (Admin Approval)
+- REQ-05 — Schválení / zamítnutí rezervace (schválení adminem)
   
-Related scenario(s): OP-01 (CREATE), OP-03 (CONFIRM), OP-04 (CANCEL), OP-05 (APPROVE / REJECT)
+Související scénáře: OP-01 (VYTVOŘENÍ), OP-03 (POTVRZENÍ), OP-04 (ZRUŠENÍ), OP-05 (SCHVÁLENÍ / ZAMÍTNUTÍ)
 
-Relevant business rule(s):
-- BR-02 — Exclusive Resource invariant At no committed system state may two CONFIRMED Reservations overlap for the same exclusive Resource.
-- BR-03 — Cancellation policy [team-defined, domain-specific accepted policy]
-- BR-04 — Domain-specific rule from C01 [team-defined] Zruseni rezervace je mozne do 30 minut pred promitanim
-- BR-05 — Only future change Uzivatel muze vytvorit/upravit/zrusit rezervaci pouze na budouci promitani
+Relevantní obchodní pravidla:
+- BR-02 — Invariant exkluzivního zdroje: V žádném potvrzeném stavu systému se nesmí překrývat dvě CONFIRMED rezervace pro týž exkluzivní zdroj.
+- BR-03 — Zásady rušení [definováno týmem, akceptovaná doménově specifická politika]
+- BR-04 — Doménově specifické pravidlo z C01 [definováno týmem] Zruseni rezervace je mozne do 30 minut pred promitanim
+- BR-05 — Pouze budoucí změnaUzivatel muze vytvorit/upravit/zrusit rezervaci pouze na budouci promitani
 
-## SubResponsibilities
-| Detailed responsibility                                                                                                                     | Why is it needed?                                                                                                                                                     |
+## Pododpovědnosti
+| Detailní odpovědnost                                                                                                                     | Proč je potřeba?                                                                                                                                                     |
 |---------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Draft creation — validace vstupů a promítání, vytvoření DRAFT s TTL, bez alokace sedadel                                                    | Základní stav Rezervace — zaznamená uživatelův záměr (REQ-01) a odděluje výběr sedadel od jejich trvalé alokace (BR-02 se kontroluje až při potvrzení)                |
-| Draft expiry — detekce prošlých DRAFTů (lazy při přístupu + eager přes background job) a přechod DRAFT -> EXPIRED                           | Sedadla držená v DRAFT nesmí blokovat rezervace jiných uživatelů donekonečna; TTL (15 minut) zaručuje, že se nevyužité záměry uvolní                                  |
-| Confirmation — ověření čerstvosti DRAFT a budoucnosti promítání, rozhodnutí přímé potvrzení vs. schválení adminem, spuštění alokace sedadel | Dokončuje nákupní proces (REQ-03); DRAFT -> CONFIRMED (<= 10 míst) nebo DRAFT -> PENDING_APPROVAL (> 10 míst, C02); BR-02 a BR-05 se musí ověřit před zápisem alokace |
-| Cancellation — kontrola stavu a 30minutového deadline, idempotentní opakované zrušení, uvolnění sedadel                                     | Umožňuje uživateli odstoupit od záměru (OP-04); BR-03 idempotence, BR-04 deadline, BR-05 budoucí promítání; uvolněná sedadla se zpřístupní ostatním                   |
-| Admin validation — schválení/zamítnutí PENDING_APPROVAL (> 10 míst), uvolnění sedadel při rejectu                                           | Řízeno změnovou kartou C02 (REQ-05); PENDING_APPROVAL -> CONFIRMED (sedadla zůstávají) nebo -> REJECTED (sedadla se uvolní); REJECTED je terminální stav              |
+| Vytvoření DRAFT — validace vstupů a promítání, vytvoření DRAFT s TTL, bez alokace sedadel                                                    | Základní stav Rezervace — zaznamená uživatelův záměr (REQ-01) a odděluje výběr sedadel od jejich trvalé alokace (BR-02 se kontroluje až při potvrzení)                |
+| Vypršení DRAFT — detekce prošlých DRAFTů (lazy při přístupu + eager přes úlohu na pozadí) a přechod DRAFT -> EXPIRED                           | Sedadla držená v DRAFT nesmí blokovat rezervace jiných uživatelů donekonečna; TTL (15 minut) zaručuje, že se nevyužité záměry uvolní                                  |
+| Potvrzení — ověření čerstvosti DRAFT a budoucnosti promítání, rozhodnutí přímé potvrzení vs. schválení adminem, spuštění alokace sedadel | Dokončuje nákupní proces (REQ-03); DRAFT -> CONFIRMED (<= 10 míst) nebo DRAFT -> PENDING_APPROVAL (> 10 míst, C02); BR-02 a BR-05 se musí ověřit před zápisem alokace |
+| Zrušení — kontrola stavu a 30minutového deadline, idempotentní opakované zrušení, uvolnění sedadel                                     | Umožňuje uživateli odstoupit od záměru (OP-04); BR-03 idempotence, BR-04 deadline, BR-05 budoucí promítání; uvolněná sedadla se zpřístupní ostatním                   |
+| Schválení adminem — schválení/zamítnutí PENDING_APPROVAL (> 10 míst), uvolnění sedadel při rejectu                                           | Řízeno změnovou kartou C02 (REQ-05); PENDING_APPROVAL -> CONFIRMED (sedadla zůstávají) nebo -> REJECTED (sedadla se uvolní); REJECTED je terminální stav              |
 
 
-## 3 - Design elements and ownership (Struktura a data)
+## 3 - Návrhové prvky a vlastnictví (Struktura a data)
 
-| Responsibility | Owner | State/data | Why here? |
+| Odpovědnost | Vlastník | Stav/data | Proč zde? |
 |---|---|---|---|
-| **Draft creation** | `ReservationManagement` | `Reservation` (stav DRAFT, TTL, screeningId) | Hlavní orchestrátor životního cyklu. Zaznamená uživatelův záměr a odděluje výběr od trvalé alokace. |
-| **Draft expiry** | `ReservationManagement` (příp. `ExpirationManager`) | `Reservation` (přechod na EXPIRED) | Hlídá časové limity (15 min TTL), aby nevyužité záměry neblokovaly sedadla donekonečna. |
-| **Confirmation** | `ReservationManagement` a `SeatAvailability` | `Reservation` (CONFIRMED / PENDING), `AllocatedSeat` | `ReservationManagement` řídí proces a změnu stavu. `SeatAvailability` je zavolána k trvalému zápisu alokace a garantuje BR-02 (zabraňuje overbookingu). |
-| **Cancellation** | `ReservationManagement` a `SeatAvailability` | `Reservation` (stav CANCELLED) | `ReservationManagement` hlídá 30minutový deadline a idempotenci. Pokud je storno úspěšné, zavolá `SeatAvailability` pro uvolnění sedadel. |
-| **Admin validation** | `ApprovalWorkflow` | `Reservation` (přechod z PENDING na CONFIRMED / REJECTED) | Striktně odděluje admin schvalování (REQ-05) od běžného toku. Při REJECTED se postará o uvolnění sedadel. |
+| **Vytvoření DRAFT** | `ReservationManagement` | `Reservation` (stav DRAFT, TTL, screeningId) | Hlavní orchestrátor životního cyklu. Zaznamená uživatelův záměr a odděluje výběr od trvalé alokace. |
+| **Vypršení DRAFT** | `ReservationManagement` (příp. `ExpirationManager`) | `Reservation` (přechod na EXPIRED) | Hlídá časové limity (15 min TTL), aby nevyužité záměry neblokovaly sedadla donekonečna. |
+| **Potvrzení** | `ReservationManagement` a `SeatAvailability` | `Reservation` (CONFIRMED / PENDING), `AllocatedSeat` | `ReservationManagement` řídí proces a změnu stavu. `SeatAvailability` je zavolána k trvalému zápisu alokace a garantuje BR-02 (zabraňuje overbookingu). |
+| **Zrušení** | `ReservationManagement` a `SeatAvailability` | `Reservation` (stav CANCELLED) | `ReservationManagement` hlídá 30minutový deadline a idempotenci. Pokud je storno úspěšné, zavolá `SeatAvailability` pro uvolnění sedadel. |
+| **Schválení adminem** | `ApprovalWorkflow` | `Reservation` (přechod z PENDING na CONFIRMED / REJECTED) | Striktně odděluje admin schvalování (REQ-05) od běžného toku. Při REJECTED se postará o uvolnění sedadel. |
 
 
-### Key interface(s) / contract(s)
+### Klíčová rozhraní / kontrakty
 
 `<<interface>> ReservationRepository`
 
 `findByStatusAndExpiresAtBefore(status: ReservationStatus, time: LocalDateTime) : List<Reservation>`
 
-**Contract:**
+**Kontrakt:**
 
-**Preconditions:**
+**Předpodmínky:**
 - `status` je platný stav rezervace (např. ReservationStatus.DRAFT).
 - `time` je platné časové razítko (aktuální čas systému).
 
-**Postcondition:**
+**Postpodmínka:**
 - Vrací seznam všech rezervací v daném stavu, jejichž čas `expiresAt` je starší než zadaný čas `time`.
-- Nemění stav databáze (read-only vyhledávací operace).
+- Nemění stav databáze (vyhledávací operace pouze pro čtení).
 
-**Failures:**
+**Selhání:**
 - `DATABASE_UNAVAILABLE` (výpadek spojení s databází – transakce se neprovede a vyvolá se výjimka).
 - `INVALID_ARGUMENT` (pokus o předání null hodnoty do parametrů).
 
 
-### Focused UML structural view
+### Zaměřený strukturální UML pohled
 
 ![img.png](focused_uml.png)
 
-## 4 - Important operation decisions
-### OP-01 — Create Reservation
+## 4 - Důležitá rozhodnutí o operacích
+### OP-01 — Vytvoření rezervace
 
-Operation: POST /screenings/{screeningId}/reservations\
-Responsibility: Draft creation\
-Input: screeningId, jméno a email zákazníka, požadovaná sedadla (requested seat IDs)\
-Output: ID nové rezervace ve stavu DRAFT, přesměrování na detail rezervace\
-Preconditions: promítání existuje a je v budoucnosti (BR-05); zákazník nemá na dané promítání jinou aktivní rezervaci; požadovaná sedadla existují v sále; počet sedadel je v povoleném rozsahu\
-Postconditions: existuje nová Reservation ve stavu DRAFT s createdAt/expiresAt (TTL 15 minut); requestedSeatIds jsou držena v rámci DRAFT; žádné záznamy v reserved_seat\
-Side effects: nic — sedadla nejsou ještě alokována (BR-02 se kontroluje až při potvrzení); běží časovač TTL draftu\
-Failure behavior: ReservationRuleException s uživatelskou zprávou; žádná rezervace se nevytvoří (nevalidní počet sedadel, chybějící kontaktní údaje, proběhlé promítání, duplicitní aktivní rezervace)\
-
-
-### OP-03 — Confirm Reservation
-
-Operation: POST /reservations/{reservationId}/confirm\
-Responsibility: Confirmation\
-Input: reservationId\
-Output: aktualizovaný stav rezervace — CONFIRMED (<= 10 míst) nebo PENDING_APPROVAL (> 10 míst, C02)\
-Preconditions: rezervace existuje; Reservation.state == DRAFT; draft nevypršel (TTL); promítání ještě nezačalo (BR-05); požadovaná sedadla jsou stále volná (BR-02)\
-Postconditions: rezervace je ve stavu CONFIRMED nebo PENDING_APPROVAL; alokace sedadel je trvale zapsána do reserved_seat (v obou případech); sedadla se počítají jako obsazená\
-Side effects: sedadla se stanou nedostupnými pro ostatní uživatele (seat map i kapacita na výpisu promítání); u > 10 míst se rezervace objeví v admin panelu k schválení\
-Failure behavior: reject se zprávou pro uživatele; prošlý draft přechází do EXPIRED; konflikt sedadel (BR-02) -> reject beze změny stavu; jiný stav než DRAFT -> reject beze změny\
+Operace: POST /screenings/{screeningId}/reservations\
+Odpovědnost: Vytvoření DRAFT\
+Vstup: screeningId, jméno a email zákazníka, požadovaná sedadla (ID požadovaných sedadel)\
+Výstup: ID nové rezervace ve stavu DRAFT, přesměrování na detail rezervace\
+Předpodmínky: promítání existuje a je v budoucnosti (BR-05); zákazník nemá na dané promítání jinou aktivní rezervaci; požadovaná sedadla existují v sále; počet sedadel je v povoleném rozsahu\
+Postpodmínky: existuje nová Reservation ve stavu DRAFT s createdAt/expiresAt (TTL 15 minut); requestedSeatIds jsou držena v rámci DRAFT; žádné záznamy v reserved_seat\
+Vedlejší efekty: nic — sedadla nejsou ještě alokována (BR-02 se kontroluje až při potvrzení); běží časovač TTL draftu\
+Chování při selhání: ReservationRuleException s uživatelskou zprávou; žádná rezervace se nevytvoří (nevalidní počet sedadel, chybějící kontaktní údaje, proběhlé promítání, duplicitní aktivní rezervace)\
 
 
-### OP-04 — Cancel Reservation
+### OP-03 — Potvrzení rezervace
 
-Operation: POST /reservations/{reservationId}/cancel\
-Responsibility: Cancellation\
-Input: reservationId\
-Output: stav rezervace CANCELLED (nebo potvrzení beze změny při idempotentním opakování)\
-Preconditions: rezervace existuje; Reservation.state v {DRAFT, PENDING_APPROVAL, CONFIRMED}; do začátku promítání zbývá alespoň 30 minut (BR-04); promítání je v budoucnosti (BR-05)\
-Postconditions: rezervace je ve stavu CANCELLED; záznamy v reserved_seat jsou smazány; sedadla jsou opět volná a rezervovatelná\
-Side effects: uvolněná sedadla se zpřístupní ostatním uživatelům (seat map, kapacita)\
-Failure behavior: již CANCELLED -> idempotentní úspěch (BR-03); REJECTED/EXPIRED (terminální) -> reject; méně než 30 minut do začátku -> reject (BR-04)\
+Operace: POST /reservations/{reservationId}/confirm\
+Odpovědnost: Potvrzení\
+Vstup: reservationId\
+Výstup: aktualizovaný stav rezervace — CONFIRMED (<= 10 míst) nebo PENDING_APPROVAL (> 10 míst, C02)\
+Předpodmínky: rezervace existuje; Reservation.state == DRAFT; draft nevypršel (TTL); promítání ještě nezačalo (BR-05); požadovaná sedadla jsou stále volná (BR-02)\
+Postpodmínky: rezervace je ve stavu CONFIRMED nebo PENDING_APPROVAL; alokace sedadel je trvale zapsána do reserved_seat (v obou případech); sedadla se počítají jako obsazená\
+Vedlejší efekty: sedadla se stanou nedostupnými pro ostatní uživatele (seat map i kapacita na výpisu promítání); u > 10 míst se rezervace objeví v admin panelu k schválení\
+Chování při selhání: reject se zprávou pro uživatele; prošlý draft přechází do EXPIRED; konflikt sedadel (BR-02) -> reject beze změny stavu; jiný stav než DRAFT -> reject beze změny\
 
 
-### OP-05 — Approve / Reject Reservation (Admin)
+### OP-04 — Zrušení rezervace
 
-Operation: POST /admin/reservations/{reservationId}/approve | /reject (VALIDATE_RESERVATION)\
-Responsibility: Admin validation\
-Input: reservationId, rozhodnutí admina (Approve/Reject), přihlášená admin session\
-Output: stav rezervace CONFIRMED (Approve) nebo REJECTED (Reject)\
-Preconditions: admin je přihlášen (session admin/admin); rezervace existuje; Reservation.state == PENDING_APPROVAL (tj. > 10 míst, C02)\
-Postconditions: Approve -> CONFIRMED, alokace sedadel zůstává beze změny; Reject -> REJECTED (terminální), záznamy v reserved_seat se mažou a sedadla se uvolňují\
-Side effects: výsledek rozhodnutí se odesílá uživateli přes NotificationIntegration (3 pokusy; selhání notifikace se pouze loguje)\
-Failure behavior: stav mimo PENDING_APPROVAL -> reject beze změny; nepřihlášený uživatel -> přesměrování na domovskou stránku, operace se neprovede; souběh (Cancel mezitím / dvě rozhodnutí) -> první operace proběhne, druhá je odmítnuta; selhání notifikace nikdy nevrací rozhodnutí zpět\
+Operace: POST /reservations/{reservationId}/cancel\
+Odpovědnost: Zrušení\
+Vstup: reservationId\
+Výstup: stav rezervace CANCELLED (nebo potvrzení beze změny při idempotentním opakování)\
+Předpodmínky: rezervace existuje; Reservation.state v {DRAFT, PENDING_APPROVAL, CONFIRMED}; do začátku promítání zbývá alespoň 30 minut (BR-04); promítání je v budoucnosti (BR-05)\
+Postpodmínky: rezervace je ve stavu CANCELLED; záznamy v reserved_seat jsou smazány; sedadla jsou opět volná a rezervovatelná\
+Vedlejší efekty: uvolněná sedadla se zpřístupní ostatním uživatelům (seat map, kapacita)\
+Chování při selhání: již CANCELLED -> idempotentní úspěch (BR-03); REJECTED/EXPIRED (terminální) -> reject; méně než 30 minut do začátku -> reject (BR-04)\
 
-### BR-02 — Exclusive Resource invariant (allocateIfAvailable)
+
+### OP-05 — Schválení / zamítnutí rezervace (Admin)
+
+Operace: POST /admin/reservations/{reservationId}/approve | /reject (VALIDATE_RESERVATION)\
+Odpovědnost: Schválení adminem\
+Vstup: reservationId, rozhodnutí admina (Approve/Reject), přihlášená admin session\
+Výstup: stav rezervace CONFIRMED (Approve) nebo REJECTED (Reject)\
+Předpodmínky: admin je přihlášen (session admin/admin); rezervace existuje; Reservation.state == PENDING_APPROVAL (tj. > 10 míst, C02)\
+Postpodmínky: Approve -> CONFIRMED, alokace sedadel zůstává beze změny; Reject -> REJECTED (terminální), záznamy v reserved_seat se mažou a sedadla se uvolňují\
+Vedlejší efekty: výsledek rozhodnutí se odesílá uživateli přes NotificationIntegration (3 pokusy; selhání notifikace se pouze loguje)\
+Chování při selhání: stav mimo PENDING_APPROVAL -> reject beze změny; nepřihlášený uživatel -> přesměrování na domovskou stránku, operace se neprovede; souběh (Cancel mezitím / dvě rozhodnutí) -> první operace proběhne, druhá je odmítnuta; selhání notifikace nikdy nevrací rozhodnutí zpět\
+
+### BR-02 — Invariant exkluzivního zdroje (allocateIfAvailable)
 
 ```
 function allocateIfAvailable(screeningId, requestedSeats, reservation):
@@ -123,7 +123,7 @@ function allocateIfAvailable(screeningId, requestedSeats, reservation):
 ```
 
 
-### OP-03 — Confirm Reservation
+### OP-03 — Potvrzení rezervace
 
 ```
 function confirm(reservationId):
@@ -141,7 +141,7 @@ function confirm(reservationId):
 ```
 
 
-### OP-04 — Cancel Reservation
+### OP-04 — Zrušení rezervace
 
 ```
 function cancel(reservationId):
@@ -168,7 +168,7 @@ every 60 seconds:                          // eager, ExpirationManager
 ```
 
 
-### OP-05 — Approve / Reject (admin)
+### OP-05 — Schválení / zamítnutí (admin)
 
 ```
 function decide(reservationId, decision):
@@ -186,38 +186,38 @@ function decide(reservationId, decision):
     catch e: log(e)                           // never reverts the decision
 ```
 
-### Detailed sequence
+### Detailní sekvence
 
-Architectural level:
+Architektonická úroveň:
 ```
 API → Reservation Management → Availability → Persistence
 ```
 
-Detailed Design level:
+Úroveň detailního návrhu:
 ```
 ScreeningController → ReservationManagement → SeatAvailability → ReservationRepository
 ```
 
-## 5 — Odvoďte unit/component testy z DD
+## 5 — Odvoďte jednotkové/komponentové testy z DD
 
 ### Přehled odvozených testů
 
-| DD element / decision | What must hold? | Test level | Test case |
+| DD prvek / rozhodnutí | Co musí platit? | Úroveň testu | Testovací případ |
 |---|---|---|---|
-| Interface contract (`SeatAvailability`) | Úspěšně alokuje sedadla pro platný screening, neprázdný seznam a DRAFT rezervaci | unit / component | `testAllocateSeatsSuccess()` |
-| Algorithm branch (BR-02 / conflict) | Vyhodí chybu `SEAT_ALREADY_TAKEN`, pokud se o alokaci pokusil jiný proces dříve | component / unit | `testAllocateSeatsAlreadyTakenThrowsException()` |
-| Precondition / validation | Vyhodí `INVALID_INPUT`, pokud požadované sedadlo v daném sále neexistuje | unit | `testAllocateSeatsInvalidSeatThrowsException()` |
-| Future screening check (BR-05) | Odmítne alokaci pro promítání, které se neodehrává v budoucnosti | unit | `testAllocateSeatsPastScreeningFails()` |
-| Collaboration (`ReservationService` + `SeatAvailability`) | Zajistí transakční alokaci sedadel a propojení s konkrétní rezervací | integration | `testServiceAllocatesSeatsAndPersists()` |
+| Kontrakt rozhraní (`SeatAvailability`) | Úspěšně alokuje sedadla pro platný screening, neprázdný seznam a DRAFT rezervaci | jednotkový / komponentový | `testAllocateSeatsSuccess()` |
+| Větev algoritmu (BR-02 / konflikt) | Vyhodí chybu `SEAT_ALREADY_TAKEN`, pokud se o alokaci pokusil jiný proces dříve | komponentový / jednotkový | `testAllocateSeatsAlreadyTakenThrowsException()` |
+| Předpodmínka / validace | Vyhodí `INVALID_INPUT`, pokud požadované sedadlo v daném sále neexistuje | jednotkový | `testAllocateSeatsInvalidSeatThrowsException()` |
+| Kontrola budoucího promítání (BR-05) | Odmítne alokaci pro promítání, které se neodehrává v budoucnosti | jednotkový | `testAllocateSeatsPastScreeningFails()` |
+| Spolupráce (`ReservationService` + `SeatAvailability`) | Zajistí transakční alokaci sedadel a propojení s konkrétní rezervací | integrační | `testServiceAllocatesSeatsAndPersists()` |
 
 ### Detailní zdůvodnění vybraných testů
 
-#### 1. Test pro Algorithm branch (`SEAT_ALREADY_TAKEN` / BR-02)
-* **Selected level:** Component / Unit test
-* **Why this level:** Pravidlo zamezení duplicitní alokace stejného sedadla pro stejný screening je klíčovým invariantem rezervačního systému[cite: 1, 2, 3]. Test ověřuje, že při souběžném pokusu o alokaci systém správně zachytí konflikt, zabrání dvojité rezervaci a vrátí očekávaný chybový stav.
-* **What design decision does this test verify?** Ověřuje dodržení kontraktu rozhraní `SeatAvailability` a odolnost vůči race conditions (konfliktním zápisům) na úrovni alokace sedadel.
+#### 1. Test pro větev algoritmu (`SEAT_ALREADY_TAKEN` / BR-02)
+* **Zvolená úroveň:** Komponentový / jednotkový test
+* **Proč tato úroveň:** Pravidlo zamezení duplicitní alokace stejného sedadla pro stejný screening je klíčovým invariantem rezervačního systému[cite: 1, 2, 3]. Test ověřuje, že při souběžném pokusu o alokaci systém správně zachytí konflikt, zabrání dvojité rezervaci a vrátí očekávaný chybový stav.
+* **Jaké návrhové rozhodnutí tento test ověřuje?** Ověřuje dodržení kontraktu rozhraní `SeatAvailability` a odolnost vůči race conditions (konfliktním zápisům) na úrovni alokace sedadel.
 
-#### 2. Test pro Precondition / Invalid Input (`INVALID_INPUT`)
-* **Selected level:** Unit test
-* **Why this level:** Ověření vstupních podmínek (preconditions) zajišťuje, že systém selže včas a bezpečně předtím, než se pokusí pracovat s neexistujícími daty v databázi[cite: 3]. Unit test isolovaně prověří reakci na neplatná ID sedadel.
-* **What design decision does this test verify?** Ověřuje splnění předpokladů rozhraní `SeatAvailability` a správné ošetření neplatných vstupních parametrů.
+#### 2. Test pro předpodmínku / neplatný vstup (`INVALID_INPUT`)
+* **Zvolená úroveň:** Jednotkový test
+* **Proč tato úroveň:** Ověření vstupních podmínek (preconditions) zajišťuje, že systém selže včas a bezpečně předtím, než se pokusí pracovat s neexistujícími daty v databázi[cite: 3]. Jednotkový test isolovaně prověří reakci na neplatná ID sedadel.
+* **Jaké návrhové rozhodnutí tento test ověřuje?** Ověřuje splnění předpokladů rozhraní `SeatAvailability` a správné ošetření neplatných vstupních parametrů.

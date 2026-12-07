@@ -50,7 +50,7 @@ sedadlo. Potvrzení rezervace pak není jedno volání, ale vyžádání si výs
 | BR-02 (souběh potvrzení)            | Kontrola i zápis v jedné transakci; druhý souběžný zápis odmítne unikátní omezení nad ReservedSeat. | Fronta zabraňuje vzniku konfliktu; odmítnutí se ale dorozhodne až po vyřízení požadavku (zpoždění odpovědi). |
 | OP-03 a OP-04 (TTL / synchronní interakce) | Potvrzení hotové v jednom requestu; vypršení TTL vyhodnotí tentýž kód při potvrzení. | Request se vrací před výsledkem; TTL (vyprší mezitím) se musí vyhodnotit znovu ve workeru.          |
 | OP-05 (mezistav přežívající request) | Jediný mezistav PENDING_APPROVAL, perzistovaný v databázi.                     | Přibývá další mezistav „čekám na výsledek alokace“ — musí se perzistovat a mít vlastní timeout.      |
-| Notification Service (failure chování) | Notifikaci lze odeslat hned po transakci potvrzení; retry jen vůči externímu API. | Spouštěčem notifikace je až výsledek workera; výpadek mezi requestem a výsledkem = chybějící notifikace, nutný retry/outbox. |
+| Notification Service (chování při selhání) | Notifikaci lze odeslat hned po transakci potvrzení; retry jen vůči externímu API. | Spouštěčem notifikace je až výsledek workera; výpadek mezi requestem a výsledkem = chybějící notifikace, nutný retry/outbox. |
 
 ---
 
@@ -62,4 +62,4 @@ sedadlo. Potvrzení rezervace pak není jedno volání, ale vyžádání si výs
 | Kontrola obsazenosti sedadel (BR-02)        | Kontrola i zápis ReservedSeat v jedné transakci — rozhodnutí a alokace najednou.                      | Worker vybere jeden požadavek z fronty; kontrola proběhne bez souběhu, zápis ihned po ní.                  |
 | Druhý uživatel mezitém potvrdí totéž sedadlo | Jeho transakce narazí na unikátní omezení (screening_id, seat_id), insert selže.                      | Jeho žádost čeká ve frontě; po vyřízení první zjistí sedadlo obsazené až z úložiště.                         |
 | Druhý request dostává výsledek (CONFIRMED_SEAT_CONFLICT) | Odmítnutí hned v rámci téhož requestu; rezervace zůstává DRAFT, sedadla drží nadále.          | Výsledek dorazí až po vyřízení fronty; do té doby druhý request visí v mezistavu „čekám na výsledek“.    |
-| Failure: pád mezi rozhodnutím a oznámením výsledku | Transakce se celá vrátí (rollback) — buď potvrzeno, nebo nic, žádný částečný stav.                | Worker spadne po zápisu, před odesláním výsledku — alokace existuje, uživatel výsledek nezná; nutná kompenzace při návratu. |
+| Selhání: pád mezi rozhodnutím a oznámením výsledku | Transakce se celá vrátí (rollback) — buď potvrzeno, nebo nic, žádný částečný stav.                | Worker spadne po zápisu, před odesláním výsledku — alokace existuje, uživatel výsledek nezná; nutná kompenzace při návratu. |

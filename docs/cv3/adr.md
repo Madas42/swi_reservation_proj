@@ -1,4 +1,4 @@
-## ADR-01 — Kde má být provedeno confirmation decision a vynuceno pravidlo BR-02?
+## ADR-01 — Kde má být provedeno rozhodnutí o potvrzení a vynuceno pravidlo BR-02?
 
 **Kontext:** 
 Při souběžném odeslání dvou požadavků na potvrzení rezervace pro stejný zdroj a překrývající se časový interval může dojít k race condition. Současná AS-IS implementace provádí kontrolu dostupnosti a zápis přímo v aplikační službě bez vynucení databázového či doménového zámku, což umožňuje oběma transakcím projít validací.

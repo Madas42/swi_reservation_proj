@@ -1,4 +1,4 @@
-## OP-01 — Create Reservation
+## OP-01 — Vytvoření rezervace
 
 Cíl / hodnota pro uživatele: udelat reyervace pro uzivatele. hodnota pro uživatelenavrch uspesna rezervace
 Spouštěcí událost: pozadavek pro vytvoreni rezervace.
@@ -17,10 +17,10 @@ Stav po úspěšném provedení:
 - zdroje (sedadla) jeste nejsou zapsane do databaze 
 
 Změna stavu:
-- (none) -> DRAFT
+- (nic) -> DRAFT
   
 Odkaz na doménová pravidla / invarianty: 
-BR-01 (none) 
+BR-01 (nic) 
 
 Hlavní úspěšný scénář:
 1. uzivatel zada pocet mist na danem promitani a vybere interval sedadel
@@ -30,20 +30,20 @@ Hlavní úspěšný scénář:
 ...
 
 Alternativní / chybové výsledky:
-1. Uzivatel zada pocet sedadel mimo povolene rozsahy -> reject ; no Reservation created
-2. Chybejici/chybne kontaktni udaje -> reject ; no Reservation created
+1. Uzivatel zada pocet sedadel mimo povolene rozsahy -> reject ; žádná rezervace nebyla vytvořena
+2. Chybejici/chybne kontaktni udaje -> reject ; žádná rezervace nebyla vytvořena
 
 Příklady ověření:
-1. Validni udaje plus validni zdroje -> DRAFT created
-2. start rovna se end -> rejected
-3. Nevalidni kontaktni udaje -> rejected
+1. Validni udaje plus validni zdroje -> DRAFT vytvořen
+2. start rovna se end -> zamítnuto
+3. Nevalidni kontaktni udaje -> zamítnuto
 
 Zdůvodnění / zdroj: Vytvorit zaznam uzivatelskeho zameru bez alokace zdroju
 Předpoklad / neznámá / TBD: 
 jen pokud je něco skutečně nerozhodnuté
 
 
-## OP-02 — Check Availability Adela
+## OP-02 — Kontrola dostupnosti Adela
 
 Cíl / hodnota pro uživatele:
 Uživatel potřebuje vidět aktuální mapu sálu pro konkrétní promítání, aby si mohl vybrat volné sedadlo.
@@ -64,7 +64,7 @@ Stav po úspěšném provedení:
 - Stav žádné rezervace se nemění
   
 Změna stavu:
-[none] -> [none]
+[nic] -> [nic]
 
 Odkaz na doménová pravidla / invarianty:
 ?Jedno sedadlo na jedno promítání může mít max jednu rezervaci
@@ -91,7 +91,7 @@ Uživatel nemůže vytvořit validní rezervaci, pokud neví, které sedadla jso
 Předpoklad / neznámá / TBD:
 
 
-## OP-03 — Confirm Reservation Karolina
+## OP-03 — Potvrzení rezervace Karolina
 
 Cíl / hodnota pro uživatele: Uživatel potvrzuje dočasnou rezervaci (DRAFT), čímž získá trvalou garanci vybraných sedadel na dané promítání.
 
@@ -118,9 +118,9 @@ Stav po úspěšném provedení:
 
 Odkaz na doménová pravidla / invarianty:
 
-- BR-01 — Interval semantics: Potvrzení alokuje sedadla v intervalu [start, end)
-- BR-02 — Exclusive Resource invariant: V žádném potvrzeném stavu se nesmí překrývat dvě CONFIRMED rezervace pro stejné sedadlo na totéž promítání
-- BR-05 — Only future change: Potvrdit lze pouze rezervaci na budoucí promítání
+- BR-01 — Sémantika intervalu: Potvrzení alokuje sedadla v intervalu [start, end)
+- BR-02 — Invariant exkluzivního zdroje: V žádném potvrzeném stavu se nesmí překrývat dvě CONFIRMED rezervace pro stejné sedadlo na totéž promítání
+- BR-05 — Pouze budoucí změna: Potvrdit lze pouze rezervaci na budoucí promítání
 
 Hlavní úspěšný scénář:
 
@@ -155,7 +155,7 @@ Zdůvodnění / zdroj: Dokončit nákupní proces uživatele a zaručit exkluziv
 Předpoklad / neznámá / TBD: Přesná délka časového limitu (TTL) pro stav DRAFT (např. 10–15 minut od vytvoření) — určí tým/business.
 
 
-## OP-04 — Cancel Reservation Kuba
+## OP-04 — Zrušení rezervace Kuba
 
 Cíl / hodnota pro uživatele:
 Uživatel může zrušit svou rezervaci, kterou už nechcce nebo němůže využít, uvolněná sedadla se zpřístupní ostatním uživatelům.
@@ -182,9 +182,9 @@ Změna stavu:
 - CONFIRMED -> CANCELLED
 
 Odkaz na doménová pravidla / invarianty:
-- BR-03 - Cancellation policy: opakované zrušení již zrušené rezervace je idempotentní úspěch (nic se nemění).
-- BR-04 - Domain-specific rule (C01): zrušení rezervace je možné nejdéle 30 minut před promítáním
-- BR-05 - Only future change: zrušit lze pouze rezervaci na budoucí promítání
+- BR-03 - Zásady rušení: opakované zrušení již zrušené rezervace je idempotentní úspěch (nic se nemění).
+- BR-04 - Doménově specifické pravidlo (C01): zrušení rezervace je možné nejdéle 30 minut před promítáním
+- BR-05 - Pouze budoucí změna: zrušit lze pouze rezervaci na budoucí promítání
 
 Hlavní úspěšný scénář:
 1. Uživatel zadá požadavek na zrušení rezervace (ID rezervace).
@@ -219,7 +219,7 @@ Politika zrušení vychází z BR-03, BR-04 a BR-05.
 Předpoklad / neznámá / TBD:
 Zda je zrušení CONFIRMED rezervace podmíněno poplatkem/stornem - zatím neřešeno
 
-## OP-05 — Approve / Reject Reservation (Admin Approval)
+## OP-05 — Schválení / zamítnutí rezervace (schválení adminem)
 
 Cíl / hodnota pro uživatele:
 Admin (manažer kina) rozhoduje o velkých rezervacích (více než 10 míst),
@@ -256,7 +256,7 @@ Změna stavu:
 - PENDING_APPROVAL -> REJECTED (Reject)
 
 Odkaz na doménová pravidla / invarianty:
-- BR-02 — Exclusive Resource invariant: v potvrzeném stavu se nesmí
+- BR-02 — Invariant exkluzivního zdroje: v potvrzeném stavu se nesmí
   překrývat dvě CONFIRMED rezervace pro stejné sedadlo na totéž promítání;
   po C02 se jako obsazená počítají sedadla rezervací ve stavu
   CONFIRMED *i* PENDING_APPROVAL

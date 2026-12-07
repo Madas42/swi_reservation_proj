@@ -1,6 +1,6 @@
 ## A1. Scénář a související požadavky / pravidla
 
-**Scénář / operace:** Confirm Reservation (`POST /reservations/{reservationId}/confirm`) 
+**Scénář / operace:** Potvrzení rezervace (`POST /reservations/{reservationId}/confirm`) 
 
 **Požadavky:** 
 - REQ-03 (Potvrzení rezervace)
@@ -24,7 +24,7 @@
 
 3. **Kontrola stavu a obchodního pravidla (Invariant BR-02)**:
    * **Kód**: `com.cinema.reservation.ReservationService.confirm(Long reservationId)`
-   * **Popis**: Service kontroluje, zda je aktuální stav `ReservationStatus.DRAFT`. Pokud ne, vrátí neúspěšný `ReservationService.Outcome`.
+   * **Popis**: Služba kontroluje, zda je aktuální stav `ReservationStatus.DRAFT`. Pokud ne, vrátí neúspěšný `ReservationService.Outcome`.
 
 4. **Kontrola dostupnosti sedadel / překryvu (Invariant BR-01)**:
    * **Kód**: `com.cinema.reservation.ReservationService.blockedSeatIds(Long screeningId)`
@@ -49,7 +49,7 @@
 1. **Vstup**: Klient pošle požadavek na potvrzení rezervace, která má stav `CONFIRMED` nebo `CANCELLED`.
 2. **Detekce chyby**:
    * **Kód**: `com.cinema.reservation.ReservationService.confirm(Long reservationId)`
-   * **Mechanism**: Service zkontroluje `reservation.getStatus() != ReservationStatus.DRAFT` a vrátí `ReservationService.Outcome` s chybovou zprávou.
+   * **Mechanismus**: Služba zkontroluje `reservation.getStatus() != ReservationStatus.DRAFT` a vrátí `ReservationService.Outcome` s chybovou zprávou.
 3. **Zpracování chyby**:
    * **Kód**: `com.cinema.reservation.ScreeningController.reservationRedirect(ReservationService.Outcome outcome, String successAttribute, String errorAttribute, RedirectAttributes redirectAttributes)`
    * **Výstup**: Neúspěšný výsledek je uložen jako flash atribut a uživatel je přesměrován na detail rezervace. Databáze zůstane nezměněna.
@@ -91,73 +91,73 @@
 > **Otázka**: Jakým způsobem zajistíme konzistenci a zabráníme race condition (souběžným požadavkům na potvrzení/rezervaci stejného sedadla na stejné promítání v jeden okamžik), pokud databázová kontrola v `ReservationService` probíhá na úrovni aplikační logiky bez použití pesimistického/optimistického zamykání nebo databázových unikátních indexů?
 
 
-## C05 Detailed Design
-Selected architecture unit:
+## C05 Detailní návrh
+Vybraná architektonická jednotka:
 
-Detailed responsibilities:
+Detailní odpovědnosti:
 
-Design elements and ownership:
+Návrhové prvky a vlastnictví:
 
-Key interface(s) / contract(s):
+Klíčová rozhraní / kontrakty:
 
-Focused structural view:
+Zaměřený strukturální pohled:
 
-Detailed sequence:
+Detailní sekvence:
 
-Important methods / operations:
+Důležité metody / operace:
 
-Algorithm / decision logic: (if relevant)
+Algoritmus / rozhodovací logika: (pokud relevantní)
 
-DD decisions intentionally left to code:
+DD rozhodnutí záměrně ponechaná na kódu:
 
 
-## C05 Detailed Design
+## C05 Detailní návrh
 
-**Selected architecture unit:** 
-`Reservation Management` (Confirm Reservation Slice & Seat Allocation)
+**Vybraná architektonická jednotka:**
+`Reservation Management` (část pro potvrzení rezervace a alokaci sedadel)
 
-**Detailed responsibilities:**
-- **Draft Validation:** Ověření, že vstupní požadavek je platný a rezervace existuje ve stavu `DRAFT`.
-- **State Transition Control:** Řízení přechodu ze stavu `DRAFT` do `CONFIRMED`.
-- **Future Screening Check:** Ověření, že se promítání odehrává v budoucnosti (podle BR-05).
-- **Seat Availability & Conflict Enforcement:** Kontrola a zamezení překryvu sedadel (vynucení invariantu BR-01 / BR-02).
-- **Persistence Coordination:** Uložení alokovaných sedadel a změny stavu do perzistentního úložiště.
+**Detailní odpovědnosti:**
+- **Validace DRAFT:** Ověření, že vstupní požadavek je platný a rezervace existuje ve stavu `DRAFT`.
+- **Řízení přechodů stavů:** Řízení přechodu ze stavu `DRAFT` do `CONFIRMED`.
+- **Kontrola budoucího promítání:** Ověření, že se promítání odehrává v budoucnosti (podle BR-05).
+- **Kontrola dostupnosti sedadel a konfliktů:** Kontrola a zamezení překryvu sedadel (vynucení invariantu BR-01 / BR-02).
+- **Koordinace perzistence:** Uložení alokovaných sedadel a změny stavu do perzistentního úložiště.
 
-**Design elements and ownership:**
-| Responsibility | Owner | State/data | Why here? |
+**Návrhové prvky a vlastnictví:**
+| Odpovědnost | Vlastník | Stav/data | Proč zde? |
 |---|---|---|---|
-| **Draft & State Transition** | `Reservation` (Domain Entity) | `id`, `status` (`DRAFT`, `CONFIRMED`), `screeningId` | Doménová entita výhradně vlastní svá pravidla a stavy. |
-| **Seat Allocation & Availability** | `SeatAvailability` (Service / Interface) | `reserved_seats` tabulka, časové sloty | Odděluje logiku alokace sedadel a kontrolu kolizí od kontroleru i perzistence. |
-| **Transaction & Orchestration** | `ReservationService` | Transakční hranice | Koordinuje tok od HTTP požadavku přes doménu až po zápis do DB. |
-| **Data Persistence** | `ReservationRepository` | Databázové záznamy | Poskytuje abstrakci nad databázovým uložištěm (Spring Data JPA). |
+| **DRAFT a přechod stavů** | `Reservation` (Domain Entity) | `id`, `status` (`DRAFT`, `CONFIRMED`), `screeningId` | Doménová entita výhradně vlastní svá pravidla a stavy. |
+| **Alokace a dostupnost sedadel** | `SeatAvailability` (Service / Interface) | `reserved_seats` tabulka, časové sloty | Odděluje logiku alokace sedadel a kontrolu kolizí od kontroleru i perzistence. |
+| **Transakce a orchestrace** | `ReservationService` | Transakční hranice | Koordinuje tok od HTTP požadavku přes doménu až po zápis do DB. |
+| **Perzistence dat** | `ReservationRepository` | Databázové záznamy | Poskytuje abstrakci nad databázovým uložištěm (Spring Data JPA). |
 
-**Key interface(s) / contract(s):**
+**Klíčová rozhraní / kontrakty:**
 
 public interface SeatAvailability {
     AllocationResult allocateSeats(Long screeningId, List<Long> seatIds, Long reservationId);
 }
 
 
-**Contract:**
+**Kontrakt:**
 
-- **Preconditions:**
+- **Předpodmínky:**
   - `screeningId` a `seatIds` jsou platné a nejsou prázdné.
   - Promítání se odehrává v budoucnosti (odvozeno z BR-05).
   - Rezervace je aktuálně ve stavu `DRAFT`.
 
-- **Postcondition:**
+- **Postpodmínka:**
   - `AllocationResult` obsahuje potvrzení o úspěchu.
   - Všechna požadovaná sedadla z `seatIds` jsou exkluzivně a trvale zapsána pro dané `screeningId` a `reservationId`. Žádný jiný proces je nemůže alokovat.
 
-- **Failures:**
+- **Selhání:**
   - `SEAT_ALREADY_TAKEN` (Porušení BR-02 / BR-01: o alokaci se ve stejný čas pokusil někdo jiný a byl rychlejší).
   - `INVALID_INPUT` (Sedadlo v daném sále vůbec neexistuje).
 
-**Focused structural view:**
+**Zaměřený strukturální pohled:**
 
 ![img.png](cv5/focused_uml.png)
 
-**Detailed sequence:**
+**Detailní sekvence:**
 - **1.** `ScreeningController` přijme POST požadavek na `/reservations/{id}/confirm`.
 - **2.** Zavolá se `ReservationService.confirm(reservationId)`.
 - **3.** `ReservationService` načte entitu `Reservation` pomocí `ReservationRepository`.
@@ -165,7 +165,7 @@ public interface SeatAvailability {
 - **5.** `ReservationService` deleguje alokaci sedadel na rozhraní `SeatAvailability.allocateSeats(screeningId, seatIds, reservationId)`.
 - **6.** Pokud jsou sedadla volná, proběhne zápis do databáze a stav rezervace se přepne na `CONFIRMED`. V případě kolize se vyhodí výjimka `SEAT_ALREADY_TAKEN`.
 
-  **Important methods / operations:**
+  **Důležité metody / operace:**
 
 | Metoda / Operace | Zodpovědnost | Vstupní parametry | Návratová hodnota / Výjimka |
 | :--- | :--- | :--- | :--- |
@@ -173,7 +173,7 @@ public interface SeatAvailability {
 | `Reservation::confirm` | Přechod stavu rezervace z `DRAFT` na `CONFIRMED` | — (interní stav entity) | `void` / `IllegalStateException` |
 | `ReservationService::confirm` | Orchestrace celého procesu potvrzení rezervace | `reservation2Id` (Long) | `Reservation` / výjimka |
 
-**Algorithm / decision logic:**
+**Algoritmus / rozhodovací logika:**
 
 Následující algoritmus zajišťuje ověření dostupnosti sedadel, zamezení souběžných konfliktů (vynucení pravidel BR-01 a BR-02) a případné schválení administrátorem pro velká skupinová rezervování (více než 10 míst):
 
@@ -199,7 +199,7 @@ public AllocationResult allocateSeats(Long screeningId, List<Long> seatIds, Long
     return new AllocationResult(true, "SUCCESS");
 }
 
-**DD decisions intentionally left to code:**
+**DD rozhodnutí záměrně ponechaná na kódu:**
 - **Infrastruktura a HTTP vrstva:** Konfigurace Spring MVC anotací (`@RestController`, `@PostMapping`), mapování URL endpointů a mapování výjimek na HTTP status kódy v globálním handleru.
 - **Formátování odpovědí a serializace:** Převod doménových objektů na JSON/HTML odpovědi a struktura chybových hlášení pro klientské rozhraní.
 - **Technická správa spojení a transakční detaily:** Nastavení connection poolů pro databázi (HikariCP), definice transakčních timeoutů a technické detaily logování (`SLF4J`).

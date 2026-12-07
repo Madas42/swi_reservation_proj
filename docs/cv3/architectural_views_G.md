@@ -1,21 +1,21 @@
-# Architectural Views (G)
+# Architektonické pohledy (G)
 
-## G1 - Context diagram
+## G1 - Kontextový diagram
 
 ![img.png](diagrams/diagram%20contexxt%20system.png)
 
-## G2 - To-Be diagram
+## G2 - Diagram TO-BE
 
 ![img.png](diagrams/tobe_diagram.png)
 
-## G3 - Ownership přechodů
+## G3 - Vlastnictví přechodů
 
-| Přechod                       | Owner rozhodnutí         | Kdo může transition pouze vyžádat |
+| Přechod                       | Vlastník rozhodnutí       | Kdo může přechod pouze vyžádat   |
 |-------------------------------|--------------------------|-----------------------------------|
 | DRAFT -> PENDING_APPROVAL     | [Reservation Management] | Zákazník (Uživatel)               |
 | PENDING_APPROVAL -> CONFIRMED | [Approval Workflow]      | Admin                             |
 | PENDING_APPROVAL -> REJECTED  | [Approval Workflow]      | Admin                             |
 
-## G4 - Runtime/Deployment mapping
+## G4 - Mapování runtime/nasazení
 
 ![img.png](diagrams/runtime_deployment%20mapping.png)

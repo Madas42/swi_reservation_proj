@@ -8,7 +8,7 @@
 
 
 
-Seskupení a oddělení odpovědností (Grouping & Separation)
+Seskupení a oddělení odpovědností
 
 1. Řízení životního cyklu rezervace
 

@@ -6,7 +6,7 @@ Scénář: **rezervace míst na konkrétní filmové promítání** (OP-01..OP-0
 
 | Pojem | Typ | Popis |
 |-------|-----|-------|
-| **Customer** | entita | Zákazník (uživatel), který vytváří rezervace. Identified by jménem a e-mailem; e-mail slouží jako kontaktní údaj pro rezervaci. |
+| **Customer** | entita | Zákazník (uživatel), který vytváří rezervace. Identifikován jménem a e-mailem; e-mail slouží jako kontaktní údaj pro rezervaci. |
 | **Film** | entita | Film — Promítaný titul (název, popis, délka v minutách). Je nabízen v promítáních, sám o sobě žádná sedadla nerezervuje. |
 | **CinemaRoom** | entita | Kinosál — Fyzický sál s pevnou rozvrženou kapacitou (počet řádků × sedadel na řádek). Vlastní sadu sedadel a hostí promítání. |
 | **Seat** | entita | Sedadlo — Konkrétní místo v sále určené řádkem a číslem. Klíčový exkluzivní zdroj scénáře — na jedno promítání lze každé sedadlo obsadit nejvýše jednou. |
@@ -17,7 +17,7 @@ Scénář: **rezervace míst na konkrétní filmové promítání** (OP-01..OP-0
 
 ## Vztahy a násobnosti
 
-| Vztah | Násobnosti | Business význam / invariant vztahu |
+| Vztah | Násobnosti | Obchodní význam / invariant vztahu |
 |-------|-----------|-------------------------------------|
 | **CinemaRoom** — **Seat** | 1 — 1..* | Sál obsahuje svá sedadla; rozložení sálu je pevné. Sedadlo existuje právě v jednom sále. Invariant: kombinace (sál, řada, číslo) je v rámci sálu unikátní — každé fyzické místo existuje jen jednou. Kapacita sálu = počet řádků × sedadel na řádek. |
 | **Film** — **Screening** | 1 — 1..* | Film se promítá v jednom či více promítáních. Promítání bez filmu nemá smysl (povinná). |
