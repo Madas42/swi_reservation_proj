@@ -7,7 +7,7 @@
 | Tým / repozitář | Tým / `https://github.com/Madas42/swi_reservation_proj` (`main`) |
 | Verze / commit | `main` (a437a5e80b2fa8e5222911f65ee779bdf6b2f7c2) |
 | Cílová role a skutečný účel produktu | Návštěvník kina / administrátor; vytvoření a zrušení rezervace sedadel na konkrétní promítání |
-| Podporované rozhraní a běžná dokumentace | Webové rozhraní na `http://localhost:8080/` (resp. lokální rozhraní / API), dokumentace v `README.md` a `docs/` |
+| Podporované rozhraní a běžná dokumentace | Webové rozhraní na `http://localhost:8080/` (resp. lokální rozhraní / API), dokumentace v `../README.md` a `docs/` |
 | Prostředí, testovací data, přístupy a reset | Lokální prostředí s H2 databází (`./data/cinema-reservation`), výchozí seed data (1 sál se 40 sedadly, 3 filmy, nadcházející promítání); reset zastavením aplikace a obnovením/smazáním H2 dat před během |
 | Jak nezávisle ověříme stav produktu | Kontrola záznamů v H2 DB (`reservation`, `reserved_seat`, `screening`, `seat`) a integrační testy (např. `ReservationPersistenceTest`) |
 | Kdo může být proxy účastníkem, limity reprezentativnosti | Jiný člen týmu; neodpovídá plně běžným návštěvníkům kina, časovému tlaku ani reálnému souběžnému provozu více lidí |
@@ -51,7 +51,7 @@
 
 - Validační otázka: Jak systém obstojí při plynulém sledu běžné rezervace a zrušení existující rezervace v krátkém pilotu?
 - Karta účastníka - realistický pracovní příběh v souvislém textu: Začíná prodej lístků na večerní promítání a přicházejí různé požadavky na místa. Nejprve odbavujete běžnou rezervaci na několik volných míst a poté přichází požadavek na zrušení existující rezervace. Postupujte přirozeně a při nejasnostech nahlas řekněte, co právě děláte a proč.
-- Počáteční podmínky, délka a běžná dokumentace: Připravené seedované prostředí, délka cca 15–20 minut; k dispozici běžná dokumentace (`README.md`, `docs/`) a běžící aplikace.
+- Počáteční podmínky, délka a běžná dokumentace: Připravené seedované prostředí, délka cca 15–20 minut; k dispozici běžná dokumentace (`../README.md`, `docs/`) a běžící aplikace.
 - Co se má v příběhu postupně změnit (bez technického návodu pro účastníka): Nejdříve běžná rezervace volných sedadel, poté zrušení existující rezervace a uvolnění jejích míst.
 - Co a kdy budeme pozorovat: Průběžně během celého běhu sledujeme reakce při přechodu mezi běžnou rezervací a zrušením rezervace, místa váhání a práci s dokumentací.
 - Jaký skutečný stav ověříme v klíčových bodech: Po každé fázi příběhu zkontrolujeme skutečný stav v H2 DB (`reservation`, `reserved_seat`) a viditelný výsledek v aplikaci.
