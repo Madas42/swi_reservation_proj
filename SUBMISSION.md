@@ -55,10 +55,10 @@
 | Executed test results / oracle / tested version | `docs/evidence-and-evolution.md` (sekce C08 / CR-08: 28/28 testů prošlo, `BUILD SUCCESS` na commitu `2a3b37d4c661f5b9f49bd8c1108a0cbf697e66ac` / `70931c8`, JUnit asserce a databázové oracla nad perzistentním stavem H2 DB v `ReservationLifecycleTest`) |
 | Related findings, changes and relevant operational/validation evidence (if applicable) | `docs/evidence-and-evolution.md` (C01 spike, C02 živé předvedení flow a admin panelu, C05 ověřovací doklady, C08 změnová karta CR-08 pro 30minutové okno schvalování), `docs/cv6/review_another_team.md` (peer-review zjištění F1 týkající se ADR-01 vs. aplikační kontroly a F2 týkající se tagů) |
 
--Known limitations / unverified claims within this scope:
-    - Komponenta `NotificationIntegration` v lokálním režimu pouze loguje selhání doručení bez připojení k externí SMTP/SMS bráně; zákazníci si finální stav schválení ověřují na stránce detailu rezervace. 
-    - Autentizace administrátora využívá základní demo přihlašovací údaje (`admin` / `admin`) uložené v session bez hešování hesel a řízení přístupu na základě rolí vhodné pro produkční nasazení. 
-    - Zpracování plateb a storno poplatky jsou mimo rozsah (bude upřesněno v doménových pravidlech) a výkonnostní testy při vysokém produkčním zátěžovém souběhu nebyly prováděny nad rámec lokálních automatizovaných testů souběžnosti.
+- Known limitations / unverified claims within this scope:
+  - Komponenta `NotificationIntegration` v lokálním režimu pouze loguje selhání doručení bez připojení k externí SMTP/SMS bráně; zákazníci si finální stav schválení ověřují na stránce detailu rezervace.
+  - Autentizace administrátora využívá základní demo přihlašovací údaje (`admin` / `admin`) uložené v session bez hešování hesel a řízení přístupu na základě rolí vhodné pro produkční nasazení. 
+  - Zpracování pplateb a storno nebyly
 
 ## 4. Index of existing deliverables / Index existujících výstupů
 
